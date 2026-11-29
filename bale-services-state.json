@@ -11,10 +11,12 @@
       "id": "onesms-services-d01-s2",
       "at": "2026-11-29T19:29:25.307404+03:30",
       "message_id": 34
+    },
+    "onesms-services-d01-s3": {
+      "id": "onesms-services-d01-s3",
+      "at": "2026-11-29T19:53:50.592118+03:30",
+      "message_id": 35
     }
   },
-  "pending": {
-    "id": "onesms-services-d01-s3",
-    "at": "2026-11-29T19:53:50.592118+03:30"
-  }
+  "pending": null
 }

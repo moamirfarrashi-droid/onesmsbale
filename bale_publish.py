@@ -16,11 +16,13 @@ BASE = Path(__file__).resolve().parent
 POSTS = BASE / "posts.json"
 STATE = BASE / "bale-services-state.json"
 TEHRAN = ZoneInfo("Asia/Tehran")
-POST_TIMES = ("10:30", "14:30", "17:30")
+POST_TIMES = ("07:05", "08:05", "09:05")
 POST_KINDS = ("photo", "text", "text")
 DAYS = 60
 SLOTS_PER_DAY = len(POST_TIMES)
-WINDOW_START, WINDOW_END = clock.fromisoformat(POST_TIMES[0]), clock(23, 59)
+WINDOW_START, WINDOW_END = clock(7), clock(10)
+# Leave 30 seconds for the request before the 10:00 cutoff; urlopen uses a 25-second timeout.
+LAST_SEND_START = clock(9, 59, 30)
 CHAT = re.compile(r"@[a-zA-Z0-9_]+|-?[1-9][0-9]{0,15}")
 TOKEN = re.compile(r"\d+:[A-Za-z0-9_-]+")
 
@@ -241,8 +243,11 @@ def audit_publication(posts, state, now):
     start = state["start_date"] or os.environ.get("BALE_SERVICE_CAMPAIGN_START_DATE", "").strip()
     if not start:
         raise ValueError("Set BALE_SERVICE_CAMPAIGN_START_DATE (YYYY-MM-DD, Tehran local date) in Actions variables.")
-    yesterday = now.date() - timedelta(days=1)
-    cutoff = datetime.combine(yesterday, clock.max, TEHRAN)
+    if now.time() < WINDOW_END:
+        print("Publication audit will be available after 10:00 Tehran.")
+        return
+    report_day = now.date()
+    cutoff = datetime.combine(report_day, WINDOW_END, TEHRAN)
     confirmed = {
         post_id: receipt for post_id, receipt in state["sent"].items()
         if datetime.fromisoformat(receipt["at"]).astimezone(TEHRAN) <= cutoff
@@ -252,18 +257,18 @@ def audit_publication(posts, state, now):
         examples = ", ".join(post["id"] for post in overdue[:6])
         detail = f" Pending verification: {state['pending']['id']}." if state["pending"] else ""
         raise RuntimeError(
-            f"{len(overdue)} scheduled post(s) lacked publication confirmation by the end "
-            f"of {yesterday.isoformat()} Tehran. Oldest: {examples}.{detail}"
+            f"{len(overdue)} scheduled post(s) lacked publication confirmation by 10:00 "
+            f"on {report_day.isoformat()} Tehran. Oldest: {examples}.{detail}"
         )
-    print(f"All posts due by the end of {yesterday.isoformat()} Tehran were confirmed.")
+    print(f"All posts due by 10:00 on {report_day.isoformat()} Tehran were confirmed.")
 
 
 def publish_next(posts, state, now):
     if not posting_enabled():
         print("Automatic posting is disabled. Set the Actions variable ENABLE_BALE_POSTING to true when ready.")
         return
-    if not WINDOW_START <= now.time() < WINDOW_END:
-        print("Outside 10:30–23:59 Tehran. Scheduled posts stay in the queue.")
+    if not WINDOW_START <= now.time() < LAST_SEND_START:
+        print("Outside the 07:00–10:00 Tehran sending window. Scheduled posts stay in the queue.")
         return
     if state["pending"]:
         raise RuntimeError(f"Inspect Bale before retrying pending post {state['pending']['id']}.")
@@ -291,13 +296,13 @@ def publish_next(posts, state, now):
     if state["channel"] and state["channel"] != channel:
         raise ValueError("Production channel differs from the saved Bale channel.")
     now = datetime.now(TEHRAN)
-    if now.date() != publication_day or not WINDOW_START <= now.time() < WINDOW_END:
+    if now.date() != publication_day or not WINDOW_START <= now.time() < LAST_SEND_START:
         print("Posting window just closed. The post remains queued.")
         return
     state.update(channel=channel, start_date=start, pending={"id": post["id"], "at": now.isoformat()})
     save_state(state)
     after_save = datetime.now(TEHRAN)
-    if after_save.date() != publication_day or not WINDOW_START <= after_save.time() < WINDOW_END:
+    if after_save.date() != publication_day or not WINDOW_START <= after_save.time() < LAST_SEND_START:
         state["pending"] = None
         save_state(state)
         print("Posting window closed while recording state. The post remains queued.")

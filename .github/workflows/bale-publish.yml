@@ -11,16 +11,16 @@ name: OneSMS Bale Services 60 Days
   workflow_dispatch:
     inputs:
       mode:
-        description: 'preview = no send, check = validate connection, test = test channel, test_main = one marked test on main, status = report, publish = next due, audit = check overdue posts'
+        description: 'publish_now = one regular post on main at any hour; publish = next due in morning window; preview/check/status/audit = no send; test/test_main = test send'
         type: choice
         default: preview
-        options: [preview, check, test, test_main, status, publish, audit]
+        options: [preview, check, test, test_main, status, publish, publish_now, audit]
       day:
-        description: 'Day 1 to 60 for preview/test/test_main'
+        description: 'Campaign day 1 to 60 for publish_now, preview, or tests'
         type: string
         default: '1'
       slot:
-        description: '0 = all slots in preview/test; use 1, 2, or 3 for test_main'
+        description: '1 = photo, 2 = text, 3 = practical example. Use 1–3 for publish_now or test_main; 0 = all for preview/test'
         type: choice
         default: '0'
         options: ['0', '1', '2', '3']

@@ -289,20 +289,38 @@ def publish_next(posts, state, now):
     if not due:
         print("No post due yet.")
         return
-    post = due[0]
-    publication_day = now.date()
+    publish_post(due[0], state, publication_day=now.date(), start=start)
+
+
+def publish_now(posts, state, day, slot):
+    if slot == 0:
+        raise ValueError("Select slot 1, 2 or 3 for manual publication.")
+    post, = render(posts, day, slot)
+    if receipt := state["sent"].get(post["id"]):
+        raise ValueError(f"{post['id']} was already published. Bale message ID {receipt['message_id']}.")
+    if state["pending"]:
+        raise RuntimeError(f"Inspect Bale before retrying pending post {state['pending']['id']}.")
+    publish_post(post, state)
+
+
+def in_scheduled_window(now, publication_day):
+    return now.date() == publication_day and WINDOW_START <= now.time() < LAST_SEND_START
+
+
+def publish_post(post, state, *, publication_day=None, start=None):
     token = get_token()
     channel = channel_id(get_channel("BALE_CHANNEL_ID"), token)
     if state["channel"] and state["channel"] != channel:
         raise ValueError("Production channel differs from the saved Bale channel.")
     now = datetime.now(TEHRAN)
-    if now.date() != publication_day or not WINDOW_START <= now.time() < LAST_SEND_START:
+    if publication_day is not None and not in_scheduled_window(now, publication_day):
         print("Posting window just closed. The post remains queued.")
         return
-    state.update(channel=channel, start_date=start, pending={"id": post["id"], "at": now.isoformat()})
+    if start is not None:
+        state["start_date"] = start
+    state.update(channel=channel, pending={"id": post["id"], "at": now.isoformat()})
     save_state(state)
-    after_save = datetime.now(TEHRAN)
-    if after_save.date() != publication_day or not WINDOW_START <= after_save.time() < LAST_SEND_START:
+    if publication_day is not None and not in_scheduled_window(datetime.now(TEHRAN), publication_day):
         state["pending"] = None
         save_state(state)
         print("Posting window closed while recording state. The post remains queued.")
@@ -321,7 +339,11 @@ def publish_next(posts, state, now):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--mode", choices=["validate", "preview", "check", "test", "test_main", "publish", "status", "audit"], default="preview")
+    parser.add_argument(
+        "--mode",
+        choices=["validate", "preview", "check", "test", "test_main", "publish", "publish_now", "status", "audit"],
+        default="preview",
+    )
     parser.add_argument("--day", type=int, choices=range(1, DAYS + 1), default=1, metavar="1..60")
     parser.add_argument("--slot", type=int, choices=range(SLOTS_PER_DAY + 1), default=0, metavar="0..3")
     args = parser.parse_args()
@@ -337,6 +359,8 @@ def main():
             test_day(render(posts, args.day, args.slot))
         elif args.mode == "test_main":
             test_main(posts, args.day, args.slot)
+        elif args.mode == "publish_now":
+            publish_now(posts, repository_state(), args.day, args.slot)
         elif args.mode == "status":
             show_status(posts, repository_state(), datetime.now(TEHRAN))
         elif args.mode == "audit":

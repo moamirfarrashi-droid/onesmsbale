@@ -2,12 +2,11 @@ name: OneSMS Bale Services 60 Days
 
 'on':
   schedule:
-    - cron: '5,25,45 7-9 * * *'
-      timezone: 'Asia/Tehran'
-    - cron: '55 9 * * *'
-      timezone: 'Asia/Tehran'
-    - cron: '15 10 * * *'
-      timezone: 'Asia/Tehran'
+    # GitHub's default is UTC. Tehran is UTC+03:30 during this campaign.
+    - cron: '35,55 3-5 * * *'  # 07:05, 07:25, 08:05, 08:25, 09:05, 09:25 Tehran
+    - cron: '15 4-6 * * *'     # 07:45, 08:45, 09:45 Tehran
+    - cron: '25 6 * * *'       # 09:55 Tehran, final attempt
+    - cron: '45 6 * * *'       # 10:15 Tehran, audit
   workflow_dispatch:
     inputs:
       mode:
@@ -49,7 +48,8 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
       - name: Run OneSMS Bale
         env:
-          MODE: ${{ inputs.mode || (github.event.schedule == '15 10 * * *' && 'audit') || 'publish' }}
+          MODE: ${{ inputs.mode || (github.event.schedule == '45 6 * * *' && 'audit') || 'publish' }}
+          SCHEDULE: ${{ github.event.schedule }}
           DAY: ${{ inputs.day || '1' }}
           SLOT: ${{ inputs.slot || '0' }}
           ENABLE_BALE_POSTING: ${{ vars.ENABLE_BALE_POSTING }}
@@ -57,4 +57,12 @@ jobs:
           BALE_BOT_TOKEN: ${{ secrets.BALE_BOT_TOKEN }}
           BALE_CHANNEL_ID: ${{ secrets.BALE_CHANNEL_ID }}
           BALE_TEST_CHANNEL_ID: ${{ secrets.BALE_TEST_CHANNEL_ID }}
-        run: python bale_publish.py --mode "$MODE" --day "$DAY" --slot "$SLOT"
+        run: |
+          tehran_time="$(TZ=Asia/Tehran date +%H:%M:%S)"
+          # An early automatic audit can still use the open publication window.
+          if [[ "$GITHUB_EVENT_NAME" == schedule && "$MODE" == audit && "$tehran_time" > 06:59:59 && "$tehran_time" < 10:00:00 ]]; then
+            MODE=publish
+          fi
+          printf 'Trigger: %s | Cron (UTC): %s | Tehran time: %s | Mode: %s\n' \
+            "$GITHUB_EVENT_NAME" "${SCHEDULE:--}" "$tehran_time" "$MODE"
+          python bale_publish.py --mode "$MODE" --day "$DAY" --slot "$SLOT"

@@ -53,5 +53,8 @@
       "message_id": 42
     }
   },
-  "pending": null
+  "pending": {
+    "id": "onesms-services-d02-s3",
+    "at": "2026-12-04T08:14:51.378388+03:30"
+  }
 }

@@ -111,10 +111,12 @@
       "id": "onesms-services-d08-s1",
       "at": "2026-12-08T08:54:44.607229+03:30",
       "message_id": 58
+    },
+    "onesms-services-d08-s2": {
+      "id": "onesms-services-d08-s2",
+      "at": "2026-12-08T09:44:18.791599+03:30",
+      "message_id": 59
     }
   },
-  "pending": {
-    "id": "onesms-services-d08-s2",
-    "at": "2026-12-08T09:44:18.791599+03:30"
-  }
+  "pending": null
 }

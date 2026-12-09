@@ -131,10 +131,12 @@
       "id": "onesms-services-d09-s2",
       "at": "2026-12-09T20:47:10.417380+03:30",
       "message_id": 64
+    },
+    "onesms-services-d09-s3": {
+      "id": "onesms-services-d09-s3",
+      "at": "2026-12-09T21:21:24.788955+03:30",
+      "message_id": 65
     }
   },
-  "pending": {
-    "id": "onesms-services-d09-s3",
-    "at": "2026-12-09T21:21:24.788955+03:30"
-  }
+  "pending": null
 }

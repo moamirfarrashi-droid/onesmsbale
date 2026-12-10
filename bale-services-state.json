@@ -143,5 +143,8 @@
       "message_id": 67
     }
   },
-  "pending": null
+  "pending": {
+    "id": "onesms-services-d10-s2",
+    "at": "2026-12-10T11:23:17.480589+03:30"
+  }
 }

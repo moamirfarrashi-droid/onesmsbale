@@ -153,5 +153,8 @@
       "message_id": 71
     }
   },
-  "pending": null
+  "pending": {
+    "id": "onesms-services-d11-s1",
+    "at": "2026-12-11T12:55:00.964141+03:30"
+  }
 }

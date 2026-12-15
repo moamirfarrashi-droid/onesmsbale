@@ -196,10 +196,12 @@
       "id": "onesms-services-d13-s3",
       "at": "2026-12-15T07:00:37.364033+03:30",
       "message_id": 83
+    },
+    "onesms-services-d14-s1": {
+      "id": "onesms-services-d14-s1",
+      "at": "2026-12-15T16:29:30.897980+03:30",
+      "message_id": 84
     }
   },
-  "pending": {
-    "id": "onesms-services-d14-s1",
-    "at": "2026-12-15T16:29:30.897980+03:30"
-  }
+  "pending": null
 }

@@ -226,10 +226,12 @@
       "id": "onesms-services-d15-s3",
       "at": "2026-12-17T13:57:51.614110+03:30",
       "message_id": 90
+    },
+    "onesms-services-d16-s1": {
+      "id": "onesms-services-d16-s1",
+      "at": "2026-12-17T14:24:43.682561+03:30",
+      "message_id": 92
     }
   },
-  "pending": {
-    "id": "onesms-services-d16-s1",
-    "at": "2026-12-17T14:24:43.682561+03:30"
-  }
+  "pending": null
 }
